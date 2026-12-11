@@ -213,7 +213,37 @@ class TestPipeMutex(unittest.TestCase):
         self.assertEqual(thread_id, owner)
         self.assertIsNone(self.mutex.owner)
 
+    def test_context_manager(self):
+        with self.mutex as mutex:
+            self.assertIs(self.mutex, mutex)
+            self.assertIsNotNone(self.mutex.owner)
+        self.assertIsNone(self.mutex.owner)
+
+    def test_context_manager_releases_on_error(self):
+        with self.assertRaises(ValueError):
+            with self.mutex:
+                raise ValueError()
+        self.assertIsNone(self.mutex.owner)
+
     @classmethod
     def tearDownClass(cls):
         # PipeMutex turns this off when you instantiate one
         eventlet.debug.hub_prevent_multiple_readers(True)
+
+
+class TestAsyncioMutex(unittest.TestCase):
+    def test_context_manager(self):
+        # The asyncio mutex is only used with the eventlet asyncio hub, so
+        # mock acquire and release to test it with any hub.
+        mutex = pipe_mutex._AsyncioMutex()
+        self.addCleanup(mutex.close)
+
+        with (
+            mock.patch.object(mutex, 'acquire') as mock_acquire,
+            mock.patch.object(mutex, 'release') as mock_release,
+        ):
+            with mutex as entered:
+                self.assertIs(mutex, entered)
+                mock_acquire.assert_called_once_with()
+                mock_release.assert_not_called()
+            mock_release.assert_called_once_with()
