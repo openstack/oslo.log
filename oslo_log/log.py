@@ -268,13 +268,16 @@ def _load_log_config(log_config_append: str) -> None:
         raise LogConfigError(log_config_append, str(exc))
 
 
-def _mutate_hook(conf: cfg.ConfigOpts, fresh: cfg.ConfigOpts) -> None:
+def _mutate_hook(
+    conf: cfg.ConfigOpts,
+    fresh: dict[tuple[str | None, str], tuple[Any, Any]],
+) -> None:
     """Reconfigures oslo.log according to the mutated options."""
 
-    if (None, 'debug') in fresh:  # type: ignore[comparison-overlap]
+    if (None, 'debug') in fresh:
         _refresh_root_level(conf.debug)
 
-    if (None, 'log-config-append') in fresh:  # type: ignore[comparison-overlap]
+    if (None, 'log-config-append') in fresh:
         setattr(_load_log_config, 'old_time', 0)
 
     if conf.log_config_append:
