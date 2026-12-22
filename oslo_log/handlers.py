@@ -96,6 +96,10 @@ class OSJournalHandler(logging.Handler):
         'user_id',
         'request_id',
     )
+    _field_aliases: dict[str, str] = {
+        'user_id': 'user',
+        'project_id': 'project',
+    }
 
     def __init__(self, facility: int | None = None):
         if not journal:
@@ -143,6 +147,10 @@ class OSJournalHandler(logging.Handler):
 
         for field in self.custom_fields:
             value = record.__dict__.get(field)
+            if not value:
+                alias = self._field_aliases.get(field)
+                if alias:
+                    value = record.__dict__.get(alias)
             if value:
                 extras[field.upper()] = value
 

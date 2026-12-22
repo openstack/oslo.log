@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    ``OSJournalHandler`` now emits the ``USER_ID`` journald metadata field
+    when logging with ``oslo.context`` request contexts, and falls back to the
+    ``user`` and ``project`` context keys for ``USER_ID`` and ``PROJECT_ID``
+    when explicit ``user_id`` or ``project_id`` fields are not set.

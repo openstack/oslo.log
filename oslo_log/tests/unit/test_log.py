@@ -403,6 +403,7 @@ class OSJournalHandlerTestCase(BaseTestCase):
                 PROJECT_NAME='mytenant',
                 PROCESS_NAME='MainProcess',
                 THREAD_NAME='MainThread',
+                USER_ID='myuser',
                 USER_NAME='myuser',
             ),
             self.journal.send.call_args,
@@ -417,6 +418,32 @@ class OSJournalHandlerTestCase(BaseTestCase):
         for key, arg in kwargs.items():
             self.assertIsInstance(key, str)
             self.assertIsInstance(arg, (bytes, str))
+
+    def test_emit_dict_context_aliases(self):
+        logger = log.getLogger('nova-test.aliases')
+        dict_context = {
+            'user': 'user-id-1',
+            'project': 'project-id-1',
+            'request_id': 'req-1',
+        }
+        logger.info("Foo", context=dict_context)
+        _, kwargs = self.journal.send.call_args
+        self.assertEqual('user-id-1', kwargs['USER_ID'])
+        self.assertEqual('project-id-1', kwargs['PROJECT_ID'])
+        self.assertEqual('req-1', kwargs['REQUEST_ID'])
+
+    def test_emit_explicit_id_precedence(self):
+        logger = log.getLogger('nova-test.precedence')
+        dict_context = {
+            'user_id': 'explicit-user',
+            'user': 'fallback-user',
+            'project_id': 'explicit-project',
+            'project': 'fallback-project',
+        }
+        logger.info("Foo", context=dict_context)
+        _, kwargs = self.journal.send.call_args
+        self.assertEqual('explicit-user', kwargs['USER_ID'])
+        self.assertEqual('explicit-project', kwargs['PROJECT_ID'])
 
     def test_emit_exception(self):
         logger = log.getLogger('nova-exception.foo')
@@ -443,6 +470,7 @@ class OSJournalHandlerTestCase(BaseTestCase):
                 PROJECT_NAME='mytenant',
                 PROCESS_NAME='MainProcess',
                 THREAD_NAME='MainThread',
+                USER_ID='myuser',
                 USER_NAME='myuser',
             ),
             self.journal.send.call_args,
